@@ -1,0 +1,92 @@
+# Jenkins replaces the two __...__ placeholders before applying this file.
+# Dedicated names/labels leave the earlier flask deployments alone.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: subnet-scout
+  labels:
+    app.kubernetes.io/name: subnet-scout
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 180
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: subnet-scout
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: subnet-scout
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: subnet-scout
+          image: __IMAGE__
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: BUILD_VERSION
+              value: "__BUILD_VERSION__"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: temporary-files
+              mountPath: /tmp
+      volumes:
+        - name: temporary-files
+          emptyDir:
+            sizeLimit: 32Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: subnet-scout
+  labels:
+    app.kubernetes.io/name: subnet-scout
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: subnet-scout
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      # Kubernetes chooses an available NodePort. Jenkins prints the full URL.

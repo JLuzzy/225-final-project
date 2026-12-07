@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An IPv4 subnet calculator built for Jacob Lusnak's DevOps final project.">
+  <title>Subnet Scout — IPv4 Calculator</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Subnet Scout home">
+      <span class="brand-icon" aria-hidden="true">S<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+      <span>subnet<span class="brand-light">scout</span></span>
+    </a>
+    <div class="header-detail"><span class="status-dot"></span>NETWORK TOOLS <span class="divider">/</span> IPv4</div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">A LITTLE CLARITY FOR YOUR NETWORK</p>
+      <h1 id="page-title">Find your network.<br><span>Know your range.</span></h1>
+      <p class="intro-copy">Turn an IP address and prefix into a clear subnet breakdown.<br class="desktop-break"> No spreadsheets. No counting on your fingers.</p>
+    </section>
+
+    <section class="calculator" aria-label="Subnet calculator">
+      <div class="input-section">
+        <div class="section-top"><span class="step-label">01 / YOUR INPUT</span><span class="tiny-label">CIDR NOTATION</span></div>
+        <form action="/" method="post" id="subnet-form">
+          <label for="cidr">IPv4 address / prefix</label>
+          <div class="input-row">
+            <input id="cidr" name="cidr" type="text" value="{{ cidr }}" placeholder="192.168.1.42/24" required maxlength="64" spellcheck="false" autocomplete="off" aria-describedby="input-help{% if error %} input-error{% endif %}" {% if error %}aria-invalid="true"{% endif %}>
+            <button type="submit">Calculate <span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+          </div>
+          <p id="input-help" class="input-help">Use a prefix from /0 to /32. Host addresses are accepted.</p>
+          {% if error %}<p class="error" id="input-error" role="alert">{{ error }}</p>{% endif %}
+        </form>
+        <div class="examples"><span>TRY A NETWORK</span><button type="button" data-example="192.168.1.42/24">Home /24</button><button type="button" data-example="10.20.30.45/27">Office /27</button><button type="button" data-example="192.0.2.10/31">Link /31</button><button type="button" data-example="10.0.0.5/32">Host /32</button></div>
+      </div>
+
+      {% if result %}
+      <div class="result-section" id="results">
+        <div class="section-top"><span class="step-label">02 / THE BREAKDOWN</span><span class="result-status">{% if is_example %}EXAMPLE NETWORK{% else %}CALCULATION COMPLETE{% endif %}</span></div>
+        <div class="network-heading"><div><p class="tiny-label">NETWORK ADDRESS</p><h2>{{ result.cidr }}</h2></div><div class="host-total"><strong>{{ '{:,}'.format(result.usable_hosts) }}</strong><span>usable {% if result.usable_hosts == 1 %}address{% else %}addresses{% endif %}</span></div></div>
+        <div class="results-grid">
+          <div><p>SUBNET MASK</p><strong>{{ result.netmask }}</strong></div>
+          <div><p>BROADCAST</p><strong>{% if result.broadcast_address %}{{ result.broadcast_address }}{% else %}<span class="small-value">Not used for /{{ result.prefix_length }}</span>{% endif %}</strong></div>
+          <div><p>FIRST USABLE</p><strong>{{ result.first_host }}</strong></div>
+          <div><p>LAST USABLE</p><strong>{{ result.last_host }}</strong></div>
+          <div><p>WILDCARD MASK</p><strong>{{ result.wildcard_mask }}</strong></div>
+          <div><p>TOTAL ADDRESSES</p><strong>{{ '{:,}'.format(result.total_addresses) }}</strong></div>
+        </div>
+        <div class="bit-breakdown">
+          <div class="bit-heading"><span>THE ADDRESS IN BINARY</span><div><span class="legend-network"></span>{{ result.network_bits }} network bits <span class="legend-host"></span>{{ result.host_bits }} host bits</div></div>
+          <div class="binary-address" aria-label="Binary representation of {{ result.input_address }}">
+            {% for octet in result.binary_octets %}<span class="octet">{% for bit in octet %}<span class="{% if bit.network %}network-bit{% else %}host-bit{% endif %}">{{ bit.value }}</span>{% endfor %}</span>{% if not loop.last %}<span class="binary-dot">.</span>{% endif %}{% endfor %}
+          </div>
+        </div>
+        <p class="result-note"><span aria-hidden="true">ⓘ</span> {{ result.note }} Special-use address reservations still apply.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="explain" aria-label="Subnetting explained">
+      <div><span class="explain-number">01</span><h3>The prefix sets the split.</h3><p>The number after the slash tells you how many of the 32 bits identify the network.</p></div>
+      <div><span class="explain-number">02</span><h3>Host bits define the space.</h3><p>Each extra host bit doubles the total addresses. A /24 leaves 8 host bits: 256 addresses.</p></div>
+      <div><span class="explain-number">03</span><h3>Small subnets have exceptions.</h3><p>A /31 can use both addresses on a point-to-point link. A /32 represents one address.</p></div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap"><div><strong>Built by Jacob Lusnak</strong><span>CIT 225 / DevOps Final Project</span></div><div class="build-info">BUILD <code>{{ version }}</code></div></footer>
+</body>
+</html>
