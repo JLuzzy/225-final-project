@@ -14,7 +14,7 @@ def test_home_shows_working_example(client):
     response = client.get("/")
     assert response.status_code == 200
     assert b"192.168.1.0/24" in response.data
-    assert b"Built by Jacob Lusnak" in response.data
+    assert b"IPv4 network calculator" in response.data
     assert b"test-build" in response.data
 
 

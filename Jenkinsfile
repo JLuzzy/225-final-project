@@ -15,7 +15,7 @@ pipeline {
     }
 
     environment {
-        // These match Jake's working lab configuration. No passwords go in Git.
+        // Existing Jenkins credential IDs. Keep credential values out of source control.
         DOCKER_CREDENTIALS_ID = 'roseaw-dockerhub'
         DOCKER_IMAGE = 'cithit/lusnakj'
         KUBE_CREDENTIALS_ID = 'lusnakj-225'

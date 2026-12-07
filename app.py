@@ -1,4 +1,4 @@
-"""Subnet Scout: a small, stateless Flask application for the CI/CD final."""
+"""Subnet Scout: a stateless Flask application for IPv4 subnet calculations."""
 
 import os
 
